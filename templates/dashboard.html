@@ -1,0 +1,80 @@
+<!-- templates/dashboard.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Marketing Multi Dashboard</title>
+    <script src="https://cdn.socket.io/4.7.1/socket.io.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f9f9f9; }
+        h1 { color: #333; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+        th { background-color: #007bff; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .ColdLead { background-color: #f8d7da; }
+        .CampaignQualified { background-color: #d1e7dd; }
+        .GeneralInquiry { background-color: #fff3cd; }
+        #campaign { margin-top: 30px; padding: 15px; border: 1px solid #ccc; background: #fff; }
+    </style>
+</head>
+<body>
+    <h1>Marketing Multi-Agent System Dashboard</h1>
+
+    <table id="leadsTable">
+        <thead>
+            <tr>
+                <th>Lead ID</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Engagement Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Lead rows will be added here -->
+        </tbody>
+    </table>
+
+    <div id="campaign">
+        <h2>Campaign Recommendations</h2>
+        <ul id="campaignList">
+            <!-- Live recommendations here -->
+        </ul>
+    </div>
+
+    <script>
+        const socket = io(`${window.location.protocol}//${window.location.host}`);
+        const leadsTable = document.getElementById("leadsTable").getElementsByTagName('tbody')[0];
+        const campaignList = document.getElementById("campaignList");
+
+        const leadsData = {}; // keep track of leads by ID
+
+        socket.on("lead_update", (data) => {
+            const leadId = data.lead_id;
+            leadsData[leadId] = data;
+
+            let row = document.getElementById(`lead-${leadId}`);
+            if (!row) {
+                row = leadsTable.insertRow();
+                row.id = `lead-${leadId}`;
+                row.insertCell(0).innerText = leadId;
+                row.insertCell(1).innerText = data.name;
+                row.insertCell(2).innerText = data.category;
+                row.insertCell(3).innerText = data.engagement_status || "Pending";
+            } else {
+                row.cells[2].innerText = data.category;
+                row.cells[3].innerText = data.engagement_status || "Pending";
+            }
+
+            // Set row class for color-coding
+            row.className = data.category.replace(" ", "");
+        });
+
+        socket.on("campaign_update", (data) => {
+            const li = document.createElement("li");
+            li.innerText = `${new Date().toLocaleTimeString()}: ${data.recommended_action}`;
+            campaignList.prepend(li); // show newest at top
+        });
+    </script>
+</body>
+</html>
